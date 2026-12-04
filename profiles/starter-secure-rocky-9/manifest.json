@@ -44,7 +44,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "cfceefda5e1a8336cc2d5f9a0967d108bcdf70eabfea0f23ffa5be30a479b365"
+      "sha256": "f3ab54c14cc0cd50339e6486938afcee100ea5c03fb76e10a74cb644cf8370b4"
     },
     {
       "path": "templates/20-sysctl-hardening.conf.tmpl",

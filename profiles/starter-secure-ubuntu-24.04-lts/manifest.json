@@ -48,7 +48,7 @@
     },
     {
       "path": "profile.json",
-      "sha256": "7dd0869774befdbd8a2fe68914b48d72fecd75f41cde848891e4865362303f00"
+      "sha256": "5e261dbc5e698ffb1dd9595c3f5a6afb215447692ff5bd36a81ce33906419295"
     },
     {
       "path": "templates/15-unattended-upgrades.tmpl",

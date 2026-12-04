@@ -5,6 +5,10 @@ Releases are cut via a pull request to `main`. There is no manual `git tag` step
 ## Cutting a release
 
 1. Decide the next version (e.g. `0.1.2`).
+   - If the release adds anything a shipped profile depends on, first merge a
+     separate PR that sets those profiles' `min_hardline` to this version and
+     re-signs them. See [Shipped profile minimums](#shipped-profile-minimums).
+     This happens **before** the release PR, never after it.
 2. Create a branch named `release/v<version>` and a single commit that:
    - Updates `internals/cli/version.json`'s `version` field to the new value.
    - Adds `changelog/v<version>.md` with the release notes.
@@ -74,17 +78,62 @@ This cannot be done inside the release PR. The validator's allow-list is
 PR that also edits a `profile.json`, or the `manifest.json` / `manifest.sig`
 that re-signing regenerates, fails its shape check.
 
-Do it in a separate PR immediately after the release lands: set `min_hardline`
-to the version just released, re-sign the affected profiles, and merge. In the
-window before that PR, a shipped profile understates its requirement. The
-failure an operator hits on an older binary is still an early and clear one,
-because `verify-profile` rejects an unregistered plugin offline, before any
-connection is made.
+Do it in a separate PR merged before the release PR: set `min_hardline` to the
+version about to be released, re-sign the affected profiles, and merge. Then
+rebase the release PR onto it. A prerelease suffix is ignored when
+`min_hardline` is checked, so `main`'s current `-rc` build already satisfies the
+new minimum, and the release ships with profiles that state their real
+requirement.
 
-**Outstanding:** the starter profiles still carry `min_hardline: "0.0.1"`, which
-predates the per-package-manager plugins, the profile-declared nftables main
-config, the verbatim service unit names, and the audit plugin. Set both starters
-to the first release that contains them.
+## Profile signing key
+
+Shipped profiles (`profiles/*`) and the verify test fixture
+(`internals/verify/testdata/signed-profile`) are signed with the private key
+whose public half is embedded in the binary from
+`internals/verify/profile_signing_pub.pem`.
+
+The private key is **not** in git. `tmp/` is gitignored, so a fresh clone never
+has it. Its only durable copy is the GCP Secret Manager secret
+`hardline-profile-signing-key` in the maintainer's GCP project (the same project
+the integration tests run in). Fetch it into the path that the Makefile and the
+integration harness expect:
+
+```bash
+mkdir -p tmp
+gcloud secrets versions access latest \
+  --secret=hardline-profile-signing-key --project "$GCP_PROJECT" \
+  > tmp/profile_signing.key
+chmod 0600 tmp/profile_signing.key
+```
+
+### Re-signing after a profile change
+
+```bash
+make sign-profiles
+./tmp/profiletool sign --profile-dir internals/verify/testdata/signed-profile \
+  --private-key tmp/profile_signing.key   # only if the fixture changed
+make build
+./tmp/hardline verify-profile profiles/<name>   # for each shipped profile
+```
+
+Run `verify-profile` from a binary whose directory and parents are not
+group-writable. The plugin loader refuses a `plugins/` directory it cannot trust,
+so on a umask-002 machine copy `tmp/hardline` to a private directory first.
+
+### Rotating the key
+
+Rotate only when the key is lost or exposed. Rotation is breaking: binaries
+built afterwards reject every profile signed with the old key, including starter
+archives from earlier releases. Do it in a non-release PR before the release
+that should carry the new key, and list it under that release's breaking changes.
+
+1. `make keygen`. This writes `tmp/profile_signing.key` and replaces
+   `internals/verify/profile_signing_pub.pem`.
+2. Re-sign every shipped profile and the verify fixture, as above.
+3. `go test ./...` with `umask 022`, then `verify-profile` each shipped profile.
+4. Store the new key as a new version of the secret:
+   `gcloud secrets versions add hardline-profile-signing-key --project "$GCP_PROJECT" --data-file=tmp/profile_signing.key`,
+   then disable the previous version.
 
 ## What CI enforces
 

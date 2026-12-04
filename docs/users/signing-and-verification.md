@@ -44,6 +44,8 @@ profiletool sign \
 
 `keygen` also writes the public key to `internals/verify/profile_signing_pub.pem` relative to the current working directory, regardless of `--public-out`. That is the source-tree path embedded into `hardline` at build time, so run `keygen` from a repo checkout when you are rotating the embedded key, and rebuild Hardline afterwards for the binary to trust it.
 
+Maintainers: the private key for the embedded public key is not in the repository. Where it is kept, how to fetch it, and the full rotation procedure are in [Releasing](../releasing.md#profile-signing-key).
+
 Related:
 
 - [Overrides And Signing](../profiles/overrides-and-signing.md)

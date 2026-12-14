@@ -3,7 +3,7 @@ module github.com/karvashish/hardline
 go 1.26.1
 
 require (
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/invopop/jsonschema v0.14.0
 	github.com/pkg/sftp v1.13.13
 	golang.org/x/crypto v0.59.0
